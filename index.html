@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulateur reprog Stage 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday garage tool, precise like a tuner's printout
+   IDEA the feuille de banc de puissance a préparateur hands you after the run
+   PICTURE dual-axis dyno chart, origine vs Stage 1, sweeping when you hit "Lancer le banc"
+   COLOUR white paper, ink, graphite origin curves, racing red for Stage 1 and the title band
+   TYPE Barlow Condensed 700 for titles and figures + Barlow for text
+   LAYOUT red band; laptop: settings column left, figures + chart right; phone: figures, chart, settings */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1113);--ink:light-dark(#121417,#eceef0);--mute:light-dark(#575e67,#9ba2aa);--line:light-dark(#e2e4e7,#262b31);--panel:light-dark(#f4f5f6,#171a1e);--ori:light-dark(#7a818a,#8f969e);--red:light-dark(#cf0f1a,#ff4550);--band:light-dark(#c40f1a,#8e0b13);--warn:light-dark(#a35f00,#ffb547);--edge:light-dark(#c4c8cd,#3a4048)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--band);color:#fff;padding:22px max(4vw,16px) 20px}
+.in{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.top p{margin:6px 0 0;font-size:17px;opacity:.93}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 8px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);grid-template-areas:"ctl res";gap:28px;align-items:start}
+.res{grid-area:res}
+.ctl{grid-area:ctl;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px 18px;display:grid;gap:6px}
+.veh{color:var(--mute);margin:0 0 10px;font-size:16px}
+.veh b{color:var(--ink);font-weight:700}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 22px;margin-bottom:12px}
+.fg{display:grid;align-content:start;border-top:2px solid var(--ink);padding-top:6px}
+.lb{font-size:14px;color:var(--mute)}
+.fg b{font:700 clamp(40px,6vw,60px)/1 "Barlow Condensed",Barlow,sans-serif;color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap;margin:2px 0 4px}
+.fg b small{font-size:.42em;font-weight:600;color:var(--ink)}
+.fg.z b{color:var(--ink)}
+.sub{font-size:15px;color:var(--mute)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute);align-items:center;margin:0 0 8px}
+.k{display:inline-block;width:22px;border-top:3px solid var(--mute);vertical-align:middle;margin-right:6px}
+.k.o{border-color:var(--ori)}
+.k.s{border-color:var(--red)}
+.k.dash{border-top-style:dashed}
+.fig{position:relative;height:clamp(300px,48vh,440px);border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
+.read{font-size:14px;color:var(--mute);min-height:2.8em;padding-top:6px;font-variant-numeric:tabular-nums}
+.gl{stroke:var(--line);stroke-width:1}
+.gm{opacity:.5}
+.ax{fill:var(--mute);font:13px Barlow,sans-serif}
+.c0,.c1{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.c0{stroke:var(--ori);stroke-width:2.5}
+.c1{stroke:var(--red);stroke-width:3}
+.dd{stroke-dasharray:7 6;stroke-width:2.2}
+.fl{fill:var(--red);opacity:.13}
+.pk{fill:var(--red);stroke:var(--bg);stroke-width:2}
+.pl{fill:var(--red);font:700 16px "Barlow Condensed",Barlow,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.cur{stroke:var(--ink);stroke-width:1;opacity:.45}
+.d0{fill:var(--ori)}
+.d1{fill:var(--red)}
+label,.lab{display:block;font-size:14px;font-weight:600;margin-top:6px}
+select,input{width:100%;height:44px;font:16px Barlow,sans-serif;padding:0 10px;border:1px solid var(--edge);border-radius:8px;background:var(--bg);color:var(--ink)}
+.unit{position:relative}
+.unit span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:15px;pointer-events:none}
+.unit input{padding-right:42px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.seg button{height:44px;border:0;background:var(--bg);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer;padding:0 4px}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button:hover{background:var(--panel)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#mode button[aria-pressed=true]{background:var(--red);color:#fff}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.go{margin-top:12px;height:52px;border:0;border-radius:8px;background:var(--red);color:#fff;font:700 21px "Barlow Condensed",Barlow,sans-serif;cursor:pointer}
+.go:hover{filter:brightness(1.08)}
+.go:disabled{opacity:.75;cursor:progress}
+.ghost{height:44px;border:1px solid var(--edge);border-radius:8px;background:transparent;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.note{font-size:14px;color:var(--mute);margin:2px 0 0;overflow-wrap:anywhere}
+.det{max-width:1240px;margin:0 auto;padding:8px max(4vw,16px) 36px}
+h2{font:700 30px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:26px 0 12px}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px 40px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;padding-left:0}
+thead th{font-size:14px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink)}
+td.g{color:var(--red);font-weight:700}
+td.w{white-space:normal}
+.wl{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.wl li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px}
+.wl li::before{content:"";width:10px;height:10px;margin-top:8px;border-radius:2px;background:var(--ori)}
+.wl li.l1::before{background:var(--warn)}
+.wl li.l2::before{background:var(--red)}
+.bud{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px}
+.bud dt,.bud dd{border-bottom:1px solid var(--line);padding-bottom:8px}
+.bud dd{margin:0;text-align:right;font-weight:700;white-space:nowrap}
+.law{margin:0;padding-left:18px;display:grid;gap:8px}
+.hist{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{min-height:44px;padding:6px 14px;border:1px solid var(--edge);border-radius:22px;background:var(--panel);color:var(--ink);font:500 15px Barlow,sans-serif;cursor:pointer;text-align:left}
+.chip b{color:var(--red)}
+.chip.x{background:transparent;color:var(--mute)}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding:18px max(4vw,16px) 28px}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"res" "ctl";gap:20px}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fg.z{grid-column:1/-1}table{font-size:14px}th,td{padding:8px 5px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+<h1>Simulateur reprog Stage 1</h1>
+<p>Choisis ton moteur et lance le banc : puissance et couple, d'origine et reprogrammés.</p>
+</div></header>
+
+<main class="wrap">
+<section class="res" aria-label="Résultat du passage au banc">
+<p class="veh" id="veh"></p>
+<div class="figs">
+<div class="fg"><span class="lb">Puissance max</span><b id="fp"></b><span class="sub" id="fp2"></span></div>
+<div class="fg"><span class="lb">Couple max</span><b id="ft"></b><span class="sub" id="ft2"></span></div>
+<div class="fg z"><span class="lb">0 à 100 km/h estimé</span><b id="fz"></b><span class="sub" id="fz2"></span></div>
+</div>
+<div class="leg"><span><i class="k o"></i>Origine</span><span><i class="k s"></i><span id="lgS">Stage 1</span></span><span><i class="k"></i>Puissance (ch)</span><span><i class="k dash"></i>Couple (Nm)</span></div>
+<div class="fig"><svg id="dyno" role="img" aria-label="Courbes de puissance et de couple, origine et reprogrammé, selon le régime moteur"></svg></div>
+<p class="read" id="read"></p>
+</section>
+
+<aside class="ctl" aria-label="Réglages">
+<div class="seg" id="src"><button type="button" data-v="cat">Catalogue</button><button type="button" data-v="man">Saisie manuelle</button></div>
+<div id="catBox">
+<label for="brand">Marque</label>
+<select id="brand"></select>
+<label for="eng">Modèle et moteur</label>
+<select id="eng"></select>
+</div>
+<div id="manBox" hidden>
+<span class="lab">Carburant</span>
+<div class="seg" id="fuel"><button type="button" data-v="d">Diesel</button><button type="button" data-v="e">Essence</button></div>
+<span class="lab">Admission</span>
+<div class="seg" id="asp"><button type="button" data-v="t">Turbo</button><button type="button" data-v="a">Atmosphérique</button></div>
+<div class="two">
+<div><label for="hp">Puissance d'origine</label><div class="unit"><input id="hp" type="number" inputmode="numeric" min="40" max="800"><span>ch</span></div></div>
+<div><label for="nm">Couple d'origine</label><div class="unit"><input id="nm" type="number" inputmode="numeric" min="60" max="1200"><span>Nm</span></div></div>
+</div>
+</div>
+<span class="lab">Cartographie</span>
+<div class="seg" id="mode"><button type="button" data-v="eco">Éco</button><button type="button" data-v="doux">Doux</button><button type="button" data-v="s1">Stage 1</button><button type="button" data-v="max">Max</button></div>
+<div class="two">
+<div><label for="kg">Poids</label><div class="unit"><input id="kg" type="number" inputmode="numeric" min="500" max="4000" step="10"><span>kg</span></div></div>
+<div><label for="km">Kilométrage</label><div class="unit"><input id="km" type="number" inputmode="numeric" min="0" max="900000" step="1000"><span>km</span></div></div>
+</div>
+<span class="lab">Boîte</span>
+<div class="seg" id="box"><button type="button" data-v="man">Manuelle</button><button type="button" data-v="auto">Automatique</button></div>
+<button type="button" class="go" id="go">Lancer le banc</button>
+<button type="button" class="ghost" id="cp">Copier le résumé</button>
+<p class="note" id="cpn">Poids pré-rempli selon le modèle, kilométrage d'exemple : mets les tiens.</p>
+</aside>
+</main>
+
+<section class="det">
+<div class="cols">
+<div>
+<h2>Feuille de banc</h2>
+<div class="scroll"><table><thead><tr><th></th><th>Origine</th><th id="thS">Stage 1</th><th>Gain</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div>
+<div>
+<h2>Points à surveiller</h2>
+<ul class="wl" id="wl"></ul>
+</div>
+<div>
+<h2>Budget</h2>
+<dl class="bud">
+<dt>Carto sur mesure par la prise OBD</dt><dd>400 – 800 €</dd>
+<dt>Sur banc, calculateur déposé</dt><dd>600 – 1 000 €</dd>
+<dt>Package sérieux (diagnostic, sauvegarde, validation au banc)</dt><dd>≈ 500 – 700 €</dd>
+<dt>Retour à l'origine</dt><dd>0 – 150 €</dd>
+<dt>Carto « générique » vendue en ligne, à éviter</dt><dd>50 – 150 €</dd>
+</dl>
+</div>
+<div>
+<h2>Côté légal</h2>
+<ul class="law">
+<li><b>Assurance :</b> la reprog est à déclarer. Sans déclaration, l'indemnisation peut être réduite ou refusée après un sinistre ; certains assureurs appliquent une surprime.</li>
+<li><b>Carte grise :</b> la puissance réelle ne correspond plus à l'homologation. Une réception à titre isolé (DREAL) est en théorie requise et rarement accordée : après un accident, la voiture peut être jugée non conforme.</li>
+<li><b>Garantie :</b> une panne moteur ou turbo peut être refusée, le calculateur garde une trace du reflash.</li>
+<li><b>Contrôle technique :</b> il ne lit pas la carto mais mesure les émissions ; un Stage 1 qui garde le FAP passe en général.</li>
+</ul>
+</div>
+</div>
+<h2>Historique des passages</h2>
+<div class="hist" id="hist"></div>
+</section>
+
+<footer><div class="in">Valeurs Stage 1 indicatives : moyennes relevées chez des préparateurs, arrondies. Les courbes sont modélisées à partir des pics de puissance et de couple, le 0 à 100 est une estimation. Chaque moteur réagit différemment, seul un vrai passage au banc fait foi. Prix et points légaux : Le Journal Auto, 2026.</div></footer>
+
+<script>
+{
+const DB=[
+["Audi","A3 8V (2012-2020)","2.0 TDI 150","d","t",150,340,185,420,1400],
+["BMW","Série 1 F20 (2011-2019)","118d 143","d","t",143,320,180,420,1400],
+["BMW","Série 3 F30 (2012-2019)","320d 184","d","t",184,380,225,450,1500],
+["Citroën","C3 III (2016-)","1.2 PureTech 82","e","a",82,118,88,126,1050],
+["Dacia","Sandero III (2020-)","1.0 TCe 90","e","t",90,160,110,195,1050],
+["Fiat","500 (2007-)","1.2 69","e","a",69,102,75,110,900],
+["Ford","Galaxy III (2015-2019)","2.0 EcoBlue 150","d","t",150,370,190,440,1750],
+["Ford","Galaxy III (2015-2018)","2.0 TDCi 150","d","t",150,370,195,445,1750],
+["Ford","Focus III (2011-2018)","1.0 EcoBoost 125","e","t",125,170,150,225,1250],
+["Ford","Fiesta VII (2017-2023)","1.0 EcoBoost 100","e","t",100,170,130,210,1100],
+["Mazda","3 BK (2003-2009)","1.6 MZR-CD 109","d","t",109,240,140,310,1300],
+["Mazda","3 BL (2009-2013)","1.6 MZR-CD 109","d","t",109,240,140,310,1300],
+["Mazda","3 BL (2009-2013)","2.2 MZR-CD 185","d","t",185,400,215,465,1450],
+["Nissan","Qashqai II (2014-2021)","1.5 dCi 110","d","t",110,260,135,300,1400],
+["Opel","Corsa F (2019-)","1.2 Turbo 100","e","t",100,205,125,245,1150],
+["Peugeot","208 II (2019-)","1.2 PureTech 100","e","t",100,205,125,245,1150],
+["Peugeot","308 II (2013-2021)","1.5 BlueHDi 130","d","t",130,300,160,370,1350],
+["Peugeot","308 II (2013-2021)","1.6 BlueHDi 120","d","t",120,300,150,350,1300],
+["Peugeot","3008 II (2016-2023)","2.0 BlueHDi 180","d","t",180,400,215,460,1550],
+["Renault","Clio IV (2012-2019)","1.5 dCi 90","d","t",90,220,115,265,1100],
+["Renault","Clio V (2019-)","1.0 TCe 100","e","t",100,160,120,200,1150],
+["Renault","Mégane IV (2016-)","1.3 TCe 140","e","t",140,240,165,290,1300],
+["Renault","Mégane IV (2016-)","1.5 Blue dCi 115","d","t",115,260,140,310,1350],
+["Seat","Leon III (2014-2020)","Cupra 2.0 TSI 290","e","t",290,350,345,450,1400],
+["Skoda","Octavia III (2013-2020)","2.0 TDI 150","d","t",150,340,190,410,1400],
+["Suzuki","Swift III (2005-2010)","1.3 VVT 92","e","a",92,116,98,124,1000],
+["Volkswagen","Golf VII (2012-2020)","1.6 TDI 110","d","t",110,250,140,315,1300],
+["Volkswagen","Golf VII (2012-2020)","2.0 TDI 150","d","t",150,340,190,410,1350],
+["Volkswagen","Golf VII (2012-2020)","GTI 2.0 TSI 230","e","t",230,350,300,420,1400],
+["Volkswagen","Polo VI (2017-)","1.0 TSI 95","e","t",95,175,120,215,1150]
+];
+const K=7023.5;
+const MODES={eco:[.45,"Carto éco"],doux:[.75,"Stage 1 doux"],s1:[1,"Stage 1"],max:[1.15,"Stage 1 max"]};
+const PCT={dt:[.27,.22],et:[.24,.24],da:[.08,.1],ea:[.06,.07]};
+const FUEL={d:"Diesel",e:"Essence"},ASP={t:"turbo",a:"atmo"};
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const nf=(v,d=0)=>new Intl.NumberFormat("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
+const sg=(v,d=0)=>(v>=0?"+":"−")+nf(Math.abs(v),d);
+const DEF={src:"cat",idx:DB.findIndex(e=>e[2]==="2.0 EcoBlue 150"),fuel:"d",asp:"t",hp:150,nm:370,mode:"s1",kg:1750,km:120000,box:"man"};
+const clean=o=>{const s=Object.assign({},DEF);if(o&&typeof o==="object")for(const k in DEF)if(k in o&&typeof o[k]===typeof DEF[k])s[k]=o[k];if(!DB[s.idx])s.idx=DEF.idx;if(!MODES[s.mode])s.mode="s1";if(!FUEL[s.fuel])s.fuel="d";if(!ASP[s.asp])s.asp="t";return s};
+let S=clean(null),hist=[];
+try{S=clean(JSON.parse(localStorage.getItem("reprogS1.state")||"null"))}catch(e){}
+try{const h=JSON.parse(localStorage.getItem("reprogS1.hist")||"[]");if(Array.isArray(h))hist=h.filter(x=>x&&x.c).slice(0,6)}catch(e){}
+const save=()=>{try{localStorage.setItem("reprogS1.state",JSON.stringify(S));localStorage.setItem("reprogS1.hist",JSON.stringify(hist))}catch(e){}};
+
+function prof(f,a){
+if(a==="a")return{a:1500,z:6800,pk:6000,sp:4000,f0:.72,dr:.07};
+if(f==="d")return{a:1000,z:4800,pk:3750,sp:1900,f0:.42,dr:.14};
+return{a:1500,z:6400,pk:5500,sp:2100,f0:.58,dr:.08};
+}
+function shape(r,Ti,Pi,c){
+const u=clamp((r-c.a)/(c.sp-c.a),0,1),s=u*u*(3-2*u);
+const tq=Ti*(c.f0+(1-c.f0)*s);
+const v=r>c.pk?(r-c.pk)/(c.z-c.pk):0;
+const th=Pi*(1-c.dr*v*v)*K/r;
+return Math.pow(Math.pow(tq,-8)+Math.pow(th,-8),-1/8);
+}
+function fit(P,T,c){
+let Ti=T,Pi=P,pts=[];
+for(let i=0;i<16;i++){
+pts=[];let mt=0,mp=0;
+for(let r=c.a;r<=c.z+1;r+=25){const t=shape(r,Ti,Pi,c),p=t*r/K;pts.push([r,t,p]);if(t>mt)mt=t;if(p>mp)mp=p}
+if(i<15){Ti*=T/mt;Pi*=P/mp}
+}
+return pts;
+}
+function nice(v){const raw=v/5,e=Math.pow(10,Math.floor(Math.log10(raw)));for(const m of[1,1.2,1.5,2,2.5,3,4,5,6,8,10])if(m*e>=raw)return m*e*5;return 50*e}
+function label(s){if(s.src==="cat"){const e=DB[s.idx];return e[0]+" "+e[1].replace(/\s*\(.*\)/,"")+" "+e[2]}return "Saisie manuelle "+FUEL[s.fuel].toLowerCase()+" "+ASP[s.asp]+" "+nf(s.hp)+" ch"}
+
+function compute(){
+let fuel,asp,P0,T0,P1b,T1b,name;
+if(S.src==="cat"){const e=DB[S.idx];fuel=e[3];asp=e[4];P0=e[5];T0=e[6];P1b=e[7];T1b=e[8];name=e[0]+" "+e[1]+" · "+e[2]}
+else{fuel=S.fuel;asp=S.asp;P0=Math.round(clamp(S.hp,40,800));T0=Math.round(clamp(S.nm,60,1200));const pc=PCT[fuel+asp];P1b=P0*(1+pc[0]);T1b=T0*(1+pc[1]);name="Saisie manuelle · "+nf(P0)+" ch / "+nf(T0)+" Nm"}
+const k=MODES[S.mode][0];
+const P1=Math.round(P0+(P1b-P0)*k),T1=Math.round(T0+(T1b-T0)*k);
+const pr=prof(fuel,asp);
+const pk0=Math.max(pr.pk,P0*K/T0+600),pk1=Math.max(pr.pk+(asp==="a"?0:100),P1*K/T1+600);
+const z=Math.max(pr.z,pk0+700,pk1+700);
+const A=fit(P0,T0,{a:pr.a,z,pk:pk0,sp:pr.sp,f0:pr.f0,dr:pr.dr});
+const B=fit(P1,T1,{a:pr.a,z,pk:pk1,sp:asp==="a"?pr.sp:pr.sp-200,f0:asp==="a"?pr.f0+.02:pr.f0+.07,dr:pr.dr});
+const kg=clamp(S.kg,500,4000);
+const lo=pk0*.55,hi=Math.min(z,pk0*1.05);
+const av=pts=>{let s=0,n=0;for(const q of pts)if(q[0]>=lo&&q[0]<=hi){s+=q[2];n++}return s/Math.max(1,n)};
+const z0=Math.max(3.2,1.19*Math.pow(kg/P0,.94)*(fuel==="d"?.94:1));
+const z1=Math.max(3,z0*Math.pow(av(A)/av(B),.9));
+const at=(pts,r)=>pts[clamp(Math.round((r-pr.a)/25),0,pts.length-1)];
+return{fuel,asp,P0,T0,P1,T1,A,B,a:pr.a,z,name,kg,z0,z1,at,lowR:2000,midR:fuel==="d"?3000:4000,pm:nice(P1*1.08),tm:nice(T1*1.25),mn:MODES[S.mode][1]};
+}
+
+const svg=$("dyno");
+let R=null,prog=1,hov=null,anim=0,geo=null;
+const RM=window.matchMedia?matchMedia("(prefers-reduced-motion: reduce)").matches:false;
+const DEFREAD="Survole ou touche les courbes pour lire les valeurs à chaque régime (tr/min).";
+
+function draw(){
+if(!R)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+const sm=W<520,m={l:sm?40:50,r:sm?44:54,t:28,b:34};geo={m,W};
+const X=r=>m.l+(r-R.a)/(R.z-R.a)*(W-m.l-m.r);
+const Y=(v,mx)=>H-m.b-v/mx*(H-m.t-m.b);
+const lim=R.a+prog*(R.z-R.a)+.1;
+let g=`<text class="ax" x="${m.l-8}" y="${m.t-12}" text-anchor="end">ch</text><text class="ax" x="${W-m.r+8}" y="${m.t-12}">Nm</text>`;
+for(let i=0;i<=5;i++){const y=Y(i,5);g+=`<line class="gl" x1="${m.l}" x2="${W-m.r}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="ax" x="${m.l-8}" y="${(y+4).toFixed(1)}" text-anchor="end">${nf(R.pm*i/5)}</text><text class="ax" x="${W-m.r+8}" y="${(y+4).toFixed(1)}">${nf(R.tm*i/5)}</text>`}
+for(let r=Math.ceil(R.a/500)*500;r<=R.z;r+=500){const x=X(r).toFixed(1);g+=`<line class="gl${r%1000?" gm":""}" x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}"/>`;if(r%1000===0)g+=`<text class="ax" x="${x}" y="${H-m.b+20}" text-anchor="middle">${nf(r)}</text>`}
+const pt=(q,k,mx)=>X(q[0]).toFixed(1)+" "+Y(q[k],mx).toFixed(1);
+const up=R.B.filter(q=>q[0]<=lim),dn=R.A.filter(q=>q[0]<=lim).reverse();
+if(up.length>1)g+=`<path class="fl" d="M${up.map(q=>pt(q,2,R.pm)).join("L")}L${dn.map(q=>pt(q,2,R.pm)).join("L")}Z"/>`;
+const path=(pts,k,mx)=>{const v=pts.filter(q=>q[0]<=lim);return v.length>1?"M"+v.map(q=>pt(q,k,mx)).join("L"):""};
+g+=`<path class="c0" d="${path(R.A,2,R.pm)}"/><path class="c0 dd" d="${path(R.A,1,R.tm)}"/><path class="c1 dd" d="${path(R.B,1,R.tm)}"/><path class="c1" d="${path(R.B,2,R.pm)}"/>`;
+const pkI=k=>{let b=0;R.B.forEach((q,i)=>{if(q[k]>R.B[b][k]+.05)b=i});return R.B[b]};
+for(const[k,mx,txt]of[[1,R.tm,nf(R.T1)+" Nm"],[2,R.pm,nf(R.P1)+" ch"]]){const q=pkI(k);if(q[0]<=lim){const x=X(q[0]),y=Y(q[k],mx),an=x>W-m.r-46?"end":x<m.l+46?"start":"middle";g+=`<circle class="pk" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5"/><text class="pl" x="${x.toFixed(1)}" y="${(y-11).toFixed(1)}" text-anchor="${an}">${txt}</text>`}}
+const cr=hov!=null?hov:(prog<1?lim:null);
+if(cr!=null){const i=clamp(Math.round((cr-R.a)/25),0,R.A.length-1),a=R.A[i],b=R.B[i],x=X(a[0]).toFixed(1);
+g+=`<line class="cur" x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}"/>`;
+for(const[q,k,mx,cl]of[[a,2,R.pm,"d0"],[a,1,R.tm,"d0"],[b,2,R.pm,"d1"],[b,1,R.tm,"d1"]])g+=`<circle class="${cl}" cx="${x}" cy="${Y(q[k],mx).toFixed(1)}" r="3.5"/>`;
+$("read").textContent=nf(a[0])+" tr/min · Origine "+nf(a[2])+" ch, "+nf(a[1])+" Nm · "+R.mn+" "+nf(b[2])+" ch, "+nf(b[1])+" Nm";
+}else $("read").textContent=DEFREAD;
+svg.innerHTML=g;
+}
+
+function figs(p){
+const lim=R.a+p*(R.z-R.a)+.1;let mp=0,mt=0;
+for(const q of R.B)if(q[0]<=lim){if(q[2]>mp)mp=q[2];if(q[1]>mt)mt=q[1]}
+const done=p>=1;
+$("fp").innerHTML=nf(done?R.P1:mp)+"<small> ch</small>";
+$("ft").innerHTML=nf(done?R.T1:mt)+"<small> Nm</small>";
+}
+
+function warns(){
+const w=[],dT=R.T1-R.T0,dP=R.P1-R.P0,old=S.km>=150000;
+if(R.asp==="a")w.push([2,"Moteur atmosphérique : sans turbo à exploiter, le gain reste faible ("+sg(dP)+" ch). Pour le prix d'une carto, l'intérêt est limité."]);
+if(R.fuel==="d"&&dT>=40)w.push([old?2:1,"Embrayage et volant moteur bimasse : ils encaissent "+sg(dT)+" Nm. "+(old?"À "+nf(S.km)+" km, fais-les contrôler avant : un embrayage qui patine déjà ne tiendra pas.":"Surveille un patinage en forte charge, surtout en 3e et 4e.")]);
+if(R.fuel==="e"&&R.asp==="t"&&dT>=30)w.push([old?2:1,"Embrayage : "+sg(dT)+" Nm à transmettre. S'il est d'origine sur un véhicule kilométré, fais-le vérifier."]);
+if(S.box==="auto")w.push([1,"Boîte automatique : demande au préparateur la limite de couple de ta boîte. Certaines, à double embrayage notamment, sont bridées et demandent aussi une carto de boîte."]);
+if(S.km>=200000)w.push([2,"Plus de 200 000 km : fais un diagnostic avant (turbo, injecteurs, fuites d'admission, compression). Une carto ne répare pas un moteur fatigué."]);
+if(S.mode==="max")w.push([2,"Carto max : marges réduites. Réservée à un moteur sain et bien entretenu, avec des vidanges rapprochées."]);
+if(S.mode==="eco")w.push([0,"Carto éco : gain modéré, surtout de la souplesse à bas régime. La conso peut baisser à conduite égale, mais les baisses annoncées (8 à 15 %) sont des maximums théoriques."]);
+w.push([0,R.fuel==="d"?"FAP, EGR et AdBlue restent en place : un Stage 1 sérieux n'y touche pas. Sans FAP, la voiture n'est plus conforme et l'opacité la fait recaler au contrôle technique.":"Catalyseur et filtre à particules d'origine conservés : un Stage 1 sérieux ne touche pas à l'antipollution."]);
+w.push([0,"Fais faire la carto sur mesure par un préparateur avec banc, qui sauvegarde ta carto d'origine pour pouvoir revenir en arrière."]);
+return w;
+}
+
+function table(){
+const A=R.A,B=R.B,lo0=R.at(A,R.lowR),lo1=R.at(B,R.lowR),mi0=R.at(A,R.midR),mi1=R.at(B,R.midR);
+const pw0=R.kg/R.P0,pw1=R.kg/R.P1;
+const conso=R.asp==="a"?"quasi inchangée":S.mode==="eco"?"en baisse":"stable à légère baisse";
+const rows=[
+["Puissance max",nf(R.P0)+" ch",nf(R.P1)+" ch",sg(R.P1-R.P0)+" ch"],
+["En kW",nf(R.P0*.7355)+" kW",nf(R.P1*.7355)+" kW",sg((R.P1-R.P0)*.7355)+" kW"],
+["Couple max",nf(R.T0)+" Nm",nf(R.T1)+" Nm",sg(R.T1-R.T0)+" Nm"],
+["Couple à "+nf(R.lowR)+" tr/min",nf(lo0[1])+" Nm",nf(lo1[1])+" Nm",sg(lo1[1]-lo0[1])+" Nm"],
+["Puissance à "+nf(R.midR)+" tr/min",nf(mi0[2])+" ch",nf(mi1[2])+" ch",sg(mi1[2]-mi0[2])+" ch"],
+["Poids / puissance",nf(pw0,1)+" kg/ch",nf(pw1,1)+" kg/ch",sg(pw1-pw0,1)],
+["0 à 100 km/h estimé",nf(R.z0,1)+" s",nf(R.z1,1)+" s",sg(R.z1-R.z0,1)+" s"],
+["Conso à conduite égale","référence",conso,""]
+];
+$("tb").innerHTML=rows.map((r,i)=>{const w=i===rows.length-1?' class="w"':"";return`<tr><td>${r[0]}</td><td${w}>${r[1]}</td><td${w}>${r[2]}</td><td class="g">${r[3]}</td></tr>`}).join("");
+}
+
+function renderHist(){
+const h=$("hist");h.textContent="";
+if(!hist.length){const p=document.createElement("p");p.className="note";p.textContent="Aucun passage gardé. Chaque fois que tu lances le banc, le résultat s'ajoute ici pour comparer.";h.appendChild(p);return}
+hist.forEach(e=>{const c=clean(e.c),b=document.createElement("button");b.type="button";b.className="chip";
+const s=document.createElement("span");s.textContent=label(c)+" · "+MODES[c.mode][1]+" · ";const v=document.createElement("b");v.textContent=nf(Number(e.p)||0)+" ch / "+nf(Number(e.t)||0)+" Nm";
+b.append(s,v);b.addEventListener("click",()=>{S=c;sync();render();run(false)});h.appendChild(b)});
+const x=document.createElement("button");x.type="button";x.className="chip x";x.textContent="Effacer l'historique";x.addEventListener("click",()=>{hist=[];save();renderHist()});h.appendChild(x);
+}
+function addHist(){
+const c=JSON.stringify(S);hist=hist.filter(e=>JSON.stringify(clean(e.c))!==c);
+hist.unshift({c:Object.assign({},S),p:R.P1,t:R.T1});hist=hist.slice(0,6);save();renderHist();
+}
+
+function render(){
+R=compute();
+$("veh").innerHTML="";
+const b=document.createElement("b");b.textContent=R.name;$("veh").append(b,document.createTextNode(" · "+FUEL[R.fuel]+" "+ASP[R.asp]+" · "+R.mn));
+$("lgS").textContent=R.mn;$("thS").textContent=R.mn;
+const dP=R.P1-R.P0,dT=R.T1-R.T0;
+$("fp2").textContent=nf(R.P0)+" → "+nf(R.P1)+" ch · "+sg(dP)+" ch ("+sg(dP/R.P0*100)+" %)";
+$("ft2").textContent=nf(R.T0)+" → "+nf(R.T1)+" Nm · "+sg(dT)+" Nm ("+sg(dT/R.T0*100)+" %)";
+$("fz").innerHTML=nf(R.z1,1)+"<small> s</small>";
+$("fz2").textContent=nf(R.z0,1)+" s d'origine · "+sg(R.z1-R.z0,1)+" s";
+figs(1);table();
+$("wl").innerHTML="";
+for(const[l,t]of warns()){const li=document.createElement("li");li.className="l"+l;const s=document.createElement("span");s.textContent=t;li.appendChild(s);$("wl").appendChild(li)}
+prog=1;draw();save();
+}
+
+function run(push){
+cancelAnimationFrame(anim);anim=0;hov=null;
+const go=$("go");
+if(RM){prog=1;draw();figs(1);if(push)addHist();return}
+const t0=performance.now();go.disabled=true;go.textContent="Passage au banc…";
+const step=now=>{prog=Math.min(1,(now-t0)/2600);draw();figs(prog);
+if(prog<1)anim=requestAnimationFrame(step);else{anim=0;go.disabled=false;go.textContent="Relancer le banc";if(push)addHist()}};
+anim=requestAnimationFrame(step);
+}
+
+function sync(){
+const brands=[...new Set(DB.map(e=>e[0]))];
+const br=DB[S.idx][0];
+$("brand").innerHTML=brands.map(x=>`<option${x===br?" selected":""}>${x}</option>`).join("");
+$("eng").innerHTML=DB.map((e,i)=>e[0]===br?`<option value="${i}"${i===S.idx?" selected":""}>${e[1].replace(/\s*\(.*\)/,"")} ${e[2]} ${(e[1].match(/\(.*\)/)||[""])[0]}</option>`:"").join("");
+for(const id of["hp","nm","kg","km"])if(document.activeElement!==$(id))$(id).value=S[id];
+for(const id of["src","fuel","asp","mode","box"])for(const b of $(id).querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.v===S[id]));
+$("catBox").hidden=S.src!=="cat";$("manBox").hidden=S.src!=="man";
+}
+
+$("brand").addEventListener("change",e=>{S.idx=DB.findIndex(x=>x[0]===e.target.value);S.kg=DB[S.idx][9];sync();render()});
+$("eng").addEventListener("change",e=>{S.idx=Number(e.target.value);S.kg=DB[S.idx][9];sync();render()});
+for(const id of["src","fuel","asp","mode","box"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+if(id==="src"&&b.dataset.v==="man"&&S.src==="cat"){const d=DB[S.idx];S.fuel=d[3];S.asp=d[4];S.hp=d[5];S.nm=d[6]}
+S[id]=b.dataset.v;sync();render()});
+for(const id of["hp","nm","kg","km"])$(id).addEventListener("input",e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&e.target.value!==""&&v>=0){S[id]=v;render()}});
+$("go").addEventListener("click",()=>run(true));
+$("cp").addEventListener("click",async()=>{
+const t="Simulation "+R.mn+" – "+R.name.replace(" · "," ")+" : "+nf(R.P0)+" ch / "+nf(R.T0)+" Nm → "+nf(R.P1)+" ch / "+nf(R.T1)+" Nm ("+sg(R.P1-R.P0)+" ch, "+sg(R.T1-R.T0)+" Nm). 0 à 100 km/h estimé : "+nf(R.z0,1)+" s → "+nf(R.z1,1)+" s.";
+try{await navigator.clipboard.writeText(t);$("cpn").textContent="Résumé copié, prêt à coller."}catch(err){$("cpn").textContent=t}
+});
+const pos=e=>{if(!geo||!R)return null;const rc=svg.getBoundingClientRect(),x=e.clientX-rc.left,{m,W}=geo;return clamp(R.a+(x-m.l)/(W-m.l-m.r)*(R.z-R.a),R.a,R.z)};
+svg.addEventListener("pointermove",e=>{if(anim)return;hov=pos(e);draw()});
+svg.addEventListener("pointerdown",e=>{if(anim)return;hov=pos(e);draw()});
+svg.addEventListener("pointerleave",()=>{if(anim)return;hov=null;draw()});
+const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+
+sync();render();renderHist();run(false);
+}
+</script>
+</body>
+</html>
